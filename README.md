@@ -23,10 +23,13 @@ Start ovos-shell after the satellite.
 
 ## Configuration
 
+`host` is the address of the core bus endpoint. When ovos-messagebus runs on the same device, set another loopback address, for example `127.0.0.2`, and connect the GUI client to it.
+
 ```json
 {
   "PHAL": {
     "ovos-phal-plugin-qt5-gui-compat": {
+      "host": "127.0.0.1",
       "idle_display_skill": "ovos-skill-homescreen.openvoiceos"
     }
   }

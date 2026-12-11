@@ -4,7 +4,11 @@ PHAL on a satellite runs inside the satellite process, on the HiveMind bus. This
 plugin runs ovos-gui on the satellite's internal bus, serves the core bus
 endpoint the Qt5 client needs, and loads the idle display skill in this process.
 
-Config: idle_display_skill (default ovos-skill-homescreen.openvoiceos).
+Config:
+  host: the address of the core bus endpoint, default 127.0.0.1. Use another
+        loopback address, such as 127.0.0.2, when ovos-messagebus runs on the
+        same device.
+  idle_display_skill: default ovos-skill-homescreen.openvoiceos.
 """
 from ovos_plugin_manager.templates.phal import PHALPlugin
 
@@ -21,7 +25,7 @@ class Qt5GUICompatPlugin(PHALPlugin):
         # the home button of ovos-shell
         local_bus.on("system.display.homescreen",
                      lambda m: local_bus.emit(m.forward("homescreen.manager.show_active")))
-        start_relay(local_bus, "127.0.0.1", on_connect)
+        start_relay(local_bus, self.config.get("host", "127.0.0.1"), on_connect)
         skill_id = self.config.get("idle_display_skill", "ovos-skill-homescreen.openvoiceos")
         self.idle_skill = hivemind.load_idle_skill(local_bus, skill_id)
 
