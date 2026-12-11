@@ -6,8 +6,6 @@ search queries go to the server.
 """
 from hivemind_bus_client import HiveMessageBusClient
 from ovos_bus_client.message import Message
-from ovos_plugin_manager.skills import find_skill_plugins
-from ovos_utils.log import LOG
 
 
 class LocalGUIBus:
@@ -53,15 +51,3 @@ def answer_alive_checks(hive: HiveMessageBusClient):
     for msg_type in checks:
         hive.internal_bus.on(msg_type, lambda _, t=msg_type: answer(t))
     return lambda: [answer(t) for t in checks]
-
-
-def load_idle_skill(bus, skill_id: str):
-    """Load the idle display skill in this process, on the satellite's internal bus."""
-    skill_class = find_skill_plugins().get(skill_id)
-    if skill_class is None:
-        LOG.warning(f"idle display skill {skill_id} is not installed")
-        return None
-    skill = skill_class(bus=bus, skill_id=skill_id)
-    # ovos-gui asks to show the idle screen before the skill can answer
-    bus.emit(Message("homescreen.manager.show_active"))
-    return skill

@@ -61,7 +61,7 @@ def test_search_from_a_gui_client_reaches_the_server(monkeypatch):
         monkeypatch.setattr(relay, "PORT", s.getsockname()[1])
     import ovos_phal_plugin_qt5_gui_compat as plugin
     monkeypatch.setattr(plugin.hivemind, "start_gui_service", lambda gui_bus: None)
-    monkeypatch.setattr(plugin.hivemind, "load_idle_skill", lambda bus, skill_id: None)
+    monkeypatch.setattr(plugin, "Homescreen", lambda bus, config: type("H", (), {"shutdown": lambda self: None})())
     monkeypatch.setattr(plugin, "EventScheduler",
                         lambda bus, schedule_file: type("S", (), {"shutdown": lambda self: None})())
     gui = plugin.Qt5GUICompatPlugin(bus=hive, config={})
