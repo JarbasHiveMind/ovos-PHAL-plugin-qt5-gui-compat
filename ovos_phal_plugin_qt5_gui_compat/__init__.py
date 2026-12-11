@@ -12,8 +12,12 @@ Config:
   homescreen_weather: answer the weather request of the home screen with
         Open-Meteo, default true. Set false when a weather skill answers it.
 
-The plugin also shows the device settings pages for the Settings and Wi-Fi
-buttons of the pull-down menu of ovos-shell.
+The plugin also shows the device settings pages of ovos-shell (theme editor,
+display, wallpaper, Wi-Fi, SSH, developer, factory reset, about) for the
+Settings and Wi-Fi buttons of the pull-down menu. These pages and their handlers
+come from the archived OpenVoiceOS/ovos-gui-plugin-shell-companion. Their
+config (auto_dim, auto_nightmode, sunrise_time, sunset_time and the brightness
+levels) is in gui.ovos-gui-plugin-shell-companion of mycroft.conf.
 """
 from ovos_bus_client.util.scheduler import EventScheduler
 from ovos_plugin_manager.templates.phal import PHALPlugin

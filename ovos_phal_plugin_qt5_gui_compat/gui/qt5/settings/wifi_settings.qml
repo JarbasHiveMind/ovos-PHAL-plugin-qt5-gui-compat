@@ -1,6 +1,7 @@
 /*
  * Copyright 2018 Aditya Mehra <aix.m@outlook.com>
- * Ported to Qt5 from OpenVoiceOS/mycroft-gui-qt6 application/shell/qml/settings.
+ * Ported to Qt5 from OpenVoiceOS/mycroft-gui-qt6 application/shell/qml/settings,
+ * restyled as a page of ovos-gui-plugin-shell-companion.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,8 +22,10 @@ import QtQuick.Controls 2.12 as Controls
 import org.kde.kirigami 2.5 as Kirigami
 import Mycroft 1.0 as Mycroft
 
-Mycroft.Delegate {
+Item {
     id: wifiSettings
+    anchors.fill: parent
+    z: 2
     property string selectedSsid: ""
     property bool selectedSecured: false
 
@@ -30,6 +33,14 @@ Mycroft.Delegate {
         anchors.fill: parent
         spacing: Kirigami.Units.smallSpacing
 
+        Kirigami.Heading {
+            level: 1
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            font.bold: true
+            text: qsTr("Wi-Fi")
+            color: Kirigami.Theme.textColor
+        }
         Kirigami.Heading {
             level: 3
             Layout.fillWidth: true
@@ -101,11 +112,6 @@ Mycroft.Delegate {
                 text: qsTr("Back")
                 icon.name: "go-previous"
                 onClicked: Mycroft.MycroftController.sendRequest("mycroft.device.settings", {})
-            }
-            Kirigami.Heading {
-                level: 2
-                text: qsTr("Wi-Fi")
-                Layout.fillWidth: true
             }
         }
     }
