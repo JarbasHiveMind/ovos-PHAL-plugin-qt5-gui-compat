@@ -48,7 +48,7 @@ def test_alive_checks_are_answered_true():
                        "mycroft.skills.is_alive.response": True}
 
 
-def test_search_from_a_gui_client_reaches_the_server():
+def test_search_from_a_gui_client_reaches_the_server(monkeypatch):
     import socket
     import time
     from websocket import create_connection
@@ -58,10 +58,12 @@ def test_search_from_a_gui_client_reaches_the_server():
     hive = FakeHive()
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
-        relay.PORT = s.getsockname()[1]
+        monkeypatch.setattr(relay, "PORT", s.getsockname()[1])
     import ovos_phal_plugin_qt5_gui_compat as plugin
-    plugin.hivemind.start_gui_service = lambda gui_bus: None
-    plugin.hivemind.load_idle_skill = lambda bus, skill_id: None
+    monkeypatch.setattr(plugin.hivemind, "start_gui_service", lambda gui_bus: None)
+    monkeypatch.setattr(plugin.hivemind, "load_idle_skill", lambda bus, skill_id: None)
+    monkeypatch.setattr(plugin, "EventScheduler",
+                        lambda bus, schedule_file: type("S", (), {"shutdown": lambda self: None})())
     gui = plugin.Qt5GUICompatPlugin(bus=hive, config={})
     stop = gui.stop_relay
     try:
@@ -77,13 +79,39 @@ def test_search_from_a_gui_client_reaches_the_server():
         stop()
 
 
-def test_relay_refuses_an_address_in_use():
+def test_relay_refuses_an_address_in_use(monkeypatch):
     import socket
     import pytest
     import ovos_phal_plugin_qt5_gui_compat.relay as relay
 
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0)); s.listen()
-        relay.PORT = s.getsockname()[1]
+        monkeypatch.setattr(relay, "PORT", s.getsockname()[1])
         with pytest.raises(OSError):
             relay.start_relay(FakeBus(), "127.0.0.1")
+
+
+def test_shell_status_ok_only_when_connected():
+    hive = FakeHive()
+    seen = []
+    hive.internal_bus.on("ovos.shell.status.ok", lambda m: seen.append(m))
+    answer_alive_checks(hive)()
+    assert len(seen) == 2
+    hive.connected_event = type("E", (), {"is_set": lambda self: False})()
+    seen.clear()
+    answer_alive_checks(hive)()
+    assert seen == []
+
+
+def test_stop_at_once_frees_the_port(monkeypatch):
+    import socket
+    import time
+    import ovos_phal_plugin_qt5_gui_compat.relay as relay
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        monkeypatch.setattr(relay, "PORT", s.getsockname()[1])
+    relay.start_relay(FakeBus(), "127.0.0.1")()
+    time.sleep(0.5)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", relay.PORT))

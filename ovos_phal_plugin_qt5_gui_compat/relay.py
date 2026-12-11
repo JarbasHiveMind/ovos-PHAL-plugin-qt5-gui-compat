@@ -62,13 +62,15 @@ def start_relay(bus, host: str, on_connect=None):
         server.add_sockets(sockets)
         loop.run_forever()
 
+    def shut_down():  # in the loop thread, which runs only after serve() made the server
+        for client in list(clients):
+            client.close()
+        server.stop()
+        loop.stop()
+
     def stop():
         bus.remove("message", to_clients)
-        for client in list(clients):
-            loop.call_soon_threadsafe(client.close)
-        if server:
-            loop.call_soon_threadsafe(server.stop)
-        loop.call_soon_threadsafe(loop.stop)
+        loop.call_soon_threadsafe(shut_down)
 
     threading.Thread(target=serve, daemon=True, name="qt5-gui-relay").start()
     return stop

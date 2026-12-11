@@ -10,6 +10,7 @@ Config:
         same device.
   idle_display_skill: default ovos-skill-homescreen.openvoiceos.
 """
+from ovos_bus_client.util.scheduler import EventScheduler
 from ovos_plugin_manager.templates.phal import PHALPlugin
 
 from ovos_phal_plugin_qt5_gui_compat import hivemind
@@ -28,6 +29,9 @@ class Qt5GUICompatPlugin(PHALPlugin):
                      lambda m: local_bus.emit(m.forward("homescreen.manager.show_active")))
         # the shell sends the OCP search queries on this endpoint
         self.stop_relay = start_relay(gui_bus, self.config.get("host", "127.0.0.1"), on_connect)
+        # ovos-core runs the event scheduler, and a satellite has no ovos-core:
+        # the skills in this process need one for their timers, such as the clock
+        self.scheduler = EventScheduler(local_bus, schedule_file="qt5_gui_schedule.json")
         skill_id = self.config.get("idle_display_skill", "ovos-skill-homescreen.openvoiceos")
         self.idle_skill = hivemind.load_idle_skill(local_bus, skill_id)
 
@@ -35,4 +39,5 @@ class Qt5GUICompatPlugin(PHALPlugin):
         self.stop_relay()
         if self.idle_skill:
             self.idle_skill.default_shutdown()
+        self.scheduler.shutdown()
         super().shutdown()

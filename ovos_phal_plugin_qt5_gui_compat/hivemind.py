@@ -39,10 +39,15 @@ def start_gui_service(gui_bus: LocalGUIBus):
 def answer_alive_checks(hive: HiveMessageBusClient):
     """The GUI clients keep their splash screen until these are answered.
 
-    Returns a function that sends both answers, for a client that connects."""
+    The skills are ready when the HiveMind connection is up. Returns a function
+    that sends both answers, for a client that connects."""
     def answer(msg_type):
-        status = True if msg_type == "mycroft.gui_service.is_alive" else hive.connected_event.is_set()
+        connected = hive.connected_event.is_set()
+        status = True if msg_type == "mycroft.gui_service.is_alive" else connected
         hive.internal_bus.emit(Message(f"{msg_type}.response", {"status": status}))
+        # ovos-shell shows its loading indicator until this arrives
+        if connected:
+            hive.internal_bus.emit(Message("ovos.shell.status.ok"))
 
     checks = ("mycroft.gui_service.is_alive", "mycroft.skills.is_alive")
     for msg_type in checks:
