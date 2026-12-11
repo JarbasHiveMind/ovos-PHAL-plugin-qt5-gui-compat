@@ -10,6 +10,8 @@ import threading
 
 from ovos_bus_client.message import Message
 from ovos_spec_tools.messages import MIGRATION_MAP
+from tornado.httpserver import HTTPServer
+from tornado.netutil import bind_sockets
 from tornado.web import Application
 from tornado.websocket import WebSocketHandler
 
@@ -18,7 +20,10 @@ PORT = 8181
 
 
 def start_relay(bus, host: str, on_connect=None):
-    """Relay between the GUI clients on host:8181 and bus, in a daemon thread."""
+    """Relay between the GUI clients on host:8181 and bus, in a daemon thread.
+
+    Raises OSError when the address is in use. Returns a function that stops the relay."""
+    sockets = bind_sockets(PORT, address=host)
     clients = set()
     loop = asyncio.new_event_loop()
 
@@ -48,10 +53,22 @@ def start_relay(bus, host: str, on_connect=None):
                 loop.call_soon_threadsafe(client.write_message, frame)
 
     bus.on("message", to_clients)
+    server = None
 
     def serve():
+        nonlocal server
         asyncio.set_event_loop(loop)
-        Application([("/core", CoreBusRelay)]).listen(PORT, address=host)
+        server = HTTPServer(Application([("/core", CoreBusRelay)]))
+        server.add_sockets(sockets)
         loop.run_forever()
 
+    def stop():
+        bus.remove("message", to_clients)
+        for client in list(clients):
+            loop.call_soon_threadsafe(client.close)
+        if server:
+            loop.call_soon_threadsafe(server.stop)
+        loop.call_soon_threadsafe(loop.stop)
+
     threading.Thread(target=serve, daemon=True, name="qt5-gui-relay").start()
+    return stop

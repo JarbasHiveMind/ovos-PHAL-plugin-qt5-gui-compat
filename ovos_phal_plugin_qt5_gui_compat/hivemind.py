@@ -28,14 +28,11 @@ class LocalGUIBus:
         return getattr(self.internal, name)
 
 
-def start_gui_service(hive: HiveMessageBusClient):
+def start_gui_service(gui_bus: LocalGUIBus):
+    """ovos-gui 1.5 serves the GUI protocol for the Qt5 client on port 18181."""
+    from ovos_gui.extensions import ExtensionsManager
     from ovos_gui.namespace import NamespaceManager
-    gui_bus = LocalGUIBus(hive)
-    try:  # ovos-gui 1.6 has no extensions module
-        from ovos_gui.extensions import ExtensionsManager
-        ExtensionsManager("EXTENSION_SERVICE", gui_bus)
-    except ImportError:
-        pass
+    ExtensionsManager("EXTENSION_SERVICE", gui_bus)
     NamespaceManager(gui_bus)
 
 

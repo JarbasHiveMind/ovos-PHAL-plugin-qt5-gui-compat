@@ -20,16 +20,19 @@ class Qt5GUICompatPlugin(PHALPlugin):
     def __init__(self, bus=None, config=None):
         super().__init__(bus=bus, name="ovos-phal-plugin-qt5-gui-compat", config=config)
         local_bus = self.bus.internal_bus
-        hivemind.start_gui_service(self.bus)
+        gui_bus = hivemind.LocalGUIBus(self.bus)
+        hivemind.start_gui_service(gui_bus)
         on_connect = hivemind.answer_alive_checks(self.bus)
         # the home button of ovos-shell
         local_bus.on("system.display.homescreen",
                      lambda m: local_bus.emit(m.forward("homescreen.manager.show_active")))
-        start_relay(local_bus, self.config.get("host", "127.0.0.1"), on_connect)
+        # the shell sends the OCP search queries on this endpoint
+        self.stop_relay = start_relay(gui_bus, self.config.get("host", "127.0.0.1"), on_connect)
         skill_id = self.config.get("idle_display_skill", "ovos-skill-homescreen.openvoiceos")
         self.idle_skill = hivemind.load_idle_skill(local_bus, skill_id)
 
     def shutdown(self):
+        self.stop_relay()
         if self.idle_skill:
             self.idle_skill.default_shutdown()
         super().shutdown()

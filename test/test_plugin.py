@@ -16,6 +16,9 @@ class FakeHive:
     def emit(self, message):
         self.sent.append(message.msg_type)
 
+    def on(self, msg_type, handler):
+        self.internal_bus.on(msg_type, handler)
+
 
 def test_legacy_name_of_record_end():
     assert LEGACY_NAMES["ovos.listener.record.ended"] == "recognizer_loop:record_end"
@@ -43,3 +46,44 @@ def test_alive_checks_are_answered_true():
     answer_alive_checks(hive)()
     assert answers == {"mycroft.gui_service.is_alive.response": True,
                        "mycroft.skills.is_alive.response": True}
+
+
+def test_search_from_a_gui_client_reaches_the_server():
+    import socket
+    import time
+    from websocket import create_connection
+    from ovos_phal_plugin_qt5_gui_compat.relay import start_relay
+    import ovos_phal_plugin_qt5_gui_compat.relay as relay
+
+    hive = FakeHive()
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        relay.PORT = s.getsockname()[1]
+    import ovos_phal_plugin_qt5_gui_compat as plugin
+    plugin.hivemind.start_gui_service = lambda gui_bus: None
+    plugin.hivemind.load_idle_skill = lambda bus, skill_id: None
+    gui = plugin.Qt5GUICompatPlugin(bus=hive, config={})
+    stop = gui.stop_relay
+    try:
+        ws = create_connection(f"ws://127.0.0.1:{relay.PORT}/core", timeout=3)
+        for t in ("ovos.common_play.search", "gui.page_interaction"):
+            ws.send(Message(t).serialize())
+        deadline = time.time() + 3
+        while len(hive.sent) < 1 and time.time() < deadline:
+            time.sleep(0.05)
+        time.sleep(0.2)
+        assert hive.sent == ["ovos.common_play.search"]
+    finally:
+        stop()
+
+
+def test_relay_refuses_an_address_in_use():
+    import socket
+    import pytest
+    import ovos_phal_plugin_qt5_gui_compat.relay as relay
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0)); s.listen()
+        relay.PORT = s.getsockname()[1]
+        with pytest.raises(OSError):
+            relay.start_relay(FakeBus(), "127.0.0.1")
