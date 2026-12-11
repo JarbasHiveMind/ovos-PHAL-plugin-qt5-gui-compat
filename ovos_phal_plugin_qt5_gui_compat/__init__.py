@@ -11,12 +11,20 @@ Config:
   idle_display_skill: default ovos-skill-homescreen.openvoiceos.
   homescreen_weather: answer the weather request of the home screen with
         Open-Meteo, default true. Set false when a weather skill answers it.
+
+The plugin also shows the device settings pages of ovos-shell (theme editor,
+display, wallpaper, Wi-Fi, SSH, developer, factory reset, about) for the
+Settings and Wi-Fi buttons of the pull-down menu. These pages and their handlers
+come from the archived OpenVoiceOS/ovos-gui-plugin-shell-companion. Their
+config (auto_dim, auto_nightmode, sunrise_time, sunset_time and the brightness
+levels) is in gui.ovos-gui-plugin-shell-companion of mycroft.conf.
 """
 from ovos_bus_client.util.scheduler import EventScheduler
 from ovos_plugin_manager.templates.phal import PHALPlugin
 
 from ovos_phal_plugin_qt5_gui_compat import hivemind
 from ovos_phal_plugin_qt5_gui_compat.relay import start_relay
+from ovos_phal_plugin_qt5_gui_compat.settings import DeviceSettings
 from ovos_phal_plugin_qt5_gui_compat.weather import HomescreenWeather
 
 
@@ -37,10 +45,12 @@ class Qt5GUICompatPlugin(PHALPlugin):
         self.scheduler = EventScheduler(local_bus, schedule_file="qt5_gui_schedule.json")
         skill_id = self.config.get("idle_display_skill", "ovos-skill-homescreen.openvoiceos")
         self.weather = HomescreenWeather(local_bus) if self.config.get("homescreen_weather", True) else None
+        self.settings = DeviceSettings(local_bus)
         self.idle_skill = hivemind.load_idle_skill(local_bus, skill_id)
 
     def shutdown(self):
         self.stop_relay()
+        self.settings.shutdown()
         if self.weather:
             self.weather.shutdown()
         if self.idle_skill:
