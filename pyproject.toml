@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ovos-phal-plugin-qt5-gui-compat"
+dynamic = ["version"]
+description = "The archived Qt5 GUI (ovos-shell) on a HiveMind satellite"
+requires-python = ">=3.9"
+dependencies = ["ovos-plugin-manager", "ovos-bus-client", "ovos-spec-tools", "ovos-gui>=1.5.4a1,<1.6", "hivemind-bus-client", "tornado"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+
+[project.entry-points."opm.phal"]
+ovos-phal-plugin-qt5-gui-compat = "ovos_phal_plugin_qt5_gui_compat:Qt5GUICompatPlugin"
+
+[tool.setuptools.packages.find]
+include = ["ovos_phal_plugin_qt5_gui_compat*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ovos_phal_plugin_qt5_gui_compat.version.__version__" }
