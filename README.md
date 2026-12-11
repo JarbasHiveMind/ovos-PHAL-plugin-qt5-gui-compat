@@ -8,15 +8,14 @@ The skills run on hivemind-core, and the GUI is local to the satellite. The plug
 - It serves the core bus endpoint that the Qt5 client connects to, `ws://127.0.0.1:8181/core`.
 - It sends each message that the OVOS spec renamed to the Qt5 client under its legacy name too, for example `recognizer_loop:record_end`.
 - It answers the alive checks that close the splash screen of ovos-shell.
-- It loads the idle display skill in the satellite process.
-- It shows the home screen when you push the home button of ovos-shell.
+- It shows the home screen, the page of ovos-skill-homescreen ported into the plugin, in the same GUI namespace, and again when you push the home button of ovos-shell.
 
 Only the OCP search queries go to hivemind-core. All other GUI messages stay on the satellite.
 
 ## Install
 
 ```bash
-uv pip install ovos-phal-plugin-qt5-gui-compat ovos-skill-homescreen
+uv pip install ovos-phal-plugin-qt5-gui-compat
 ```
 
 Start ovos-shell after the satellite.
@@ -29,8 +28,7 @@ Start ovos-shell after the satellite.
 {
   "PHAL": {
     "ovos-phal-plugin-qt5-gui-compat": {
-      "host": "127.0.0.1",
-      "idle_display_skill": "ovos-skill-homescreen.openvoiceos"
+      "host": "127.0.0.1"
     }
   }
 }
@@ -38,7 +36,7 @@ Start ovos-shell after the satellite.
 
 ## Home screen weather
 
-A satellite runs no weather skill, so nothing answers the weather request of ovos-skill-homescreen. The plugin answers it with the current weather of [Open-Meteo](https://open-meteo.com), at the `location` of the device configuration. It reports the temperature in the `system_unit` of the device. It keeps the answer for 10 minutes. Set `"homescreen_weather": false` when a weather skill answers the request.
+A satellite runs no weather skill, so nothing answers the weather request of the home screen. The plugin answers it with the current weather of [Open-Meteo](https://open-meteo.com), at the `location` of the device configuration. It reports the temperature in the `system_unit` of the device. It keeps the answer for 10 minutes. Set `"homescreen_weather": false` when a weather skill answers the request.
 
 ## Device settings
 
@@ -67,3 +65,9 @@ Auto dim and night mode read `gui.ovos-gui-plugin-shell-companion` of `mycroft.c
 The Restart, Shut Down, SSH and Factory buttons need ovos-PHAL-plugin-system, as a user plugin or as the admin service.
 
 The settings pages, `settings.py`, `color_manager.py`, `brightness.py` and `config_ui.py` come from OpenVoiceOS/ovos-gui-plugin-shell-companion, under the Apache-2.0 license. See `NOTICE`.
+
+## Home screen
+
+The home screen shows the time, the date, the weather, the wallpaper, the notifications, the timer and alarm widgets, the media widget and the connection state. Skills add their apps with `homescreen.register.app` and their utterance examples with `homescreen.register.examples`. The examples show only when `"examples_enabled": true`. The wallpaper comes from ovos-PHAL-plugin-wallpaper-manager.
+
+The QML and the logic come from OpenVoiceOS/ovos-skill-homescreen (Apache-2.0).
