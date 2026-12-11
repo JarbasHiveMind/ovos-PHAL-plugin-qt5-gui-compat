@@ -19,5 +19,8 @@ ovos-phal-plugin-qt5-gui-compat = "ovos_phal_plugin_qt5_gui_compat:Qt5GUICompatP
 [tool.setuptools.packages.find]
 include = ["ovos_phal_plugin_qt5_gui_compat*"]
 
+[tool.setuptools.package-data]
+ovos_phal_plugin_qt5_gui_compat = ["gui/qt5/*.qml"]
+
 [tool.setuptools.dynamic]
 version = { attr = "ovos_phal_plugin_qt5_gui_compat.version.__version__" }

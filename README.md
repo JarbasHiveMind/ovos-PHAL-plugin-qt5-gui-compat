@@ -39,3 +39,21 @@ Start ovos-shell after the satellite.
 ## Home screen weather
 
 A satellite runs no weather skill, so nothing answers the weather request of ovos-skill-homescreen. The plugin answers it with the current weather of [Open-Meteo](https://open-meteo.com), at the `location` of the device configuration. It reports the temperature in the `system_unit` of the device. It keeps the answer for 10 minutes. Set `"homescreen_weather": false` when a weather skill answers the request.
+
+## Device settings
+
+The plugin answers `mycroft.device.settings` (the Settings button of the pull-down menu) and `ovos.phal.wifi.plugin.user.activated` (the Wi-Fi button) with Qt5 pages:
+
+| Page | Button | Message | Handler |
+| :--- | :--- | :--- | :--- |
+| Settings | Wi-Fi | `ovos.phal.wifi.plugin.user.activated` | this plugin |
+| Settings | Next wallpaper | `ovos.wallpaper.manager.change.wallpaper` | ovos-PHAL-plugin-wallpaper-manager |
+| Settings | SSH, About | `mycroft.device.settings.ssh`, `mycroft.device.settings.about` | this plugin |
+| Settings | Reboot, Shutdown | `system.reboot`, `system.shutdown` | ovos-PHAL-plugin-system |
+| Settings | Home | `system.display.homescreen` | this plugin |
+| SSH | Enable, Disable | `system.ssh.enable`, `system.ssh.disable` | ovos-PHAL-plugin-system |
+| Wi-Fi | Scan, Connect, Disconnect | `ovos.phal.nm.scan`, `ovos.phal.nm.connect`, `ovos.phal.nm.connect.open.network`, `ovos.phal.nm.disconnect` | ovos-PHAL-plugin-network-manager |
+
+The Reboot, Shutdown and SSH buttons need ovos-PHAL-plugin-system to run as a user plugin. When `PHAL.admin.ovos-PHAL-plugin-system.enabled` is true, the plugin waits for the admin service, and no handler answers.
+
+The QML pages are ported from `application/shell/qml/settings` of OpenVoiceOS/mycroft-gui-qt6 and keep its Apache-2.0 license.
