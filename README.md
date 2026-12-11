@@ -35,3 +35,7 @@ Start ovos-shell after the satellite.
   }
 }
 ```
+
+## Home screen weather
+
+A satellite runs no weather skill, so nothing answers the weather request of ovos-skill-homescreen. The plugin answers it with the current weather of [Open-Meteo](https://open-meteo.com), at the `location` of the device configuration. It reports the temperature in the `system_unit` of the device. It keeps the answer for 10 minutes. Set `"homescreen_weather": false` when a weather skill answers the request.

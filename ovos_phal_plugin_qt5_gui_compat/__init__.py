@@ -9,12 +9,15 @@ Config:
         loopback address, such as 127.0.0.2, when ovos-messagebus runs on the
         same device.
   idle_display_skill: default ovos-skill-homescreen.openvoiceos.
+  homescreen_weather: answer the weather request of the home screen with
+        Open-Meteo, default true. Set false when a weather skill answers it.
 """
 from ovos_bus_client.util.scheduler import EventScheduler
 from ovos_plugin_manager.templates.phal import PHALPlugin
 
 from ovos_phal_plugin_qt5_gui_compat import hivemind
 from ovos_phal_plugin_qt5_gui_compat.relay import start_relay
+from ovos_phal_plugin_qt5_gui_compat.weather import HomescreenWeather
 
 
 class Qt5GUICompatPlugin(PHALPlugin):
@@ -33,10 +36,13 @@ class Qt5GUICompatPlugin(PHALPlugin):
         # the skills in this process need one for their timers, such as the clock
         self.scheduler = EventScheduler(local_bus, schedule_file="qt5_gui_schedule.json")
         skill_id = self.config.get("idle_display_skill", "ovos-skill-homescreen.openvoiceos")
+        self.weather = HomescreenWeather(local_bus) if self.config.get("homescreen_weather", True) else None
         self.idle_skill = hivemind.load_idle_skill(local_bus, skill_id)
 
     def shutdown(self):
         self.stop_relay()
+        if self.weather:
+            self.weather.shutdown()
         if self.idle_skill:
             self.idle_skill.default_shutdown()
         self.scheduler.shutdown()

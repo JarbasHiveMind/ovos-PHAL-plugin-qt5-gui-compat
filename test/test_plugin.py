@@ -115,3 +115,105 @@ def test_stop_at_once_frees_the_port(monkeypatch):
     time.sleep(0.5)
     with socket.socket() as s:
         s.bind(("127.0.0.1", relay.PORT))
+
+
+# --- home screen weather ---------------------------------------------------
+import io
+import threading
+
+import pytest
+
+from ovos_phal_plugin_qt5_gui_compat import weather
+
+LOCATION = {"location": {"coordinate": {"latitude": 38.7, "longitude": -9.1},
+                         "timezone": {"code": "Europe/Lisbon"}}}
+OPEN_METEO = {"current": {"temperature_2m": 14.2, "weather_code": 61, "is_day": 1},
+              "daily": {"temperature_2m_max": [17.5], "temperature_2m_min": [9.0]}}
+
+
+@pytest.fixture
+def http(monkeypatch):
+    calls = []
+    state = {"body": OPEN_METEO, "unit": "metric", "error": None}
+
+    def urlopen(url, timeout):
+        calls.append((url, timeout))
+        if state["error"]:
+            raise state["error"]
+        return io.BytesIO(json.dumps(state["body"]).encode())
+
+    monkeypatch.setattr(weather, "urlopen", urlopen)
+    monkeypatch.setattr(weather, "Configuration",
+                        lambda: {**LOCATION, "system_unit": state["unit"]})
+    state["calls"] = calls
+    return state
+
+
+def ask(bus):
+    answers = []
+    bus.on(weather.RESPONSE, answers.append)
+    return answers
+
+
+def test_report_for_open_meteo_answer(http):
+    bus = FakeBus()
+    answers = ask(bus)
+    HomescreenWeather = weather.HomescreenWeather(bus)
+    HomescreenWeather.answer(Message(weather.REQUEST))
+    assert [m.data for m in answers] == [{"report": {
+        "weather_temp": 14.2, "high_temperature": 17.5, "low_temperature": 9.0,
+        "weather_code": 3, "condition_category": "rain",
+        "condition_description": "rain", "system_unit": "metric"}}]
+    url, timeout = http["calls"][0]
+    assert timeout == weather.TIMEOUT_SECONDS
+    assert url == ("https://api.open-meteo.com/v1/forecast?latitude=38.7&longitude=-9.1"
+                   "&timezone=Europe%2FLisbon&current=temperature_2m%2Cweather_code%2Cis_day"
+                   "&daily=temperature_2m_max%2Ctemperature_2m_min&forecast_days=1"
+                   "&temperature_unit=celsius")
+
+
+@pytest.mark.parametrize("wmo, category, code", [
+    (0, "clear", 0), (1, "clear", 0), (2, "clouds", 1), (3, "clouds", 1),
+    (45, "fog", 7), (48, "fog", 7), (53, "rain", 3), (67, "rain", 3),
+    (73, "snow", 6), (77, "snow", 6), (81, "rain", 3), (85, "snow", 6),
+    (95, "thunderstorm", 5), (99, "thunderstorm", 5)])
+def test_wmo_code_maps_like_the_weather_skill(http, wmo, category, code):
+    http["body"] = {**OPEN_METEO, "current": {**OPEN_METEO["current"], "weather_code": wmo}}
+    report = weather.fetch_report()
+    assert (report["condition_category"], report["weather_code"]) == (category, code)
+
+
+def test_imperial_unit(http):
+    http["unit"] = "imperial"
+    report = weather.fetch_report()
+    assert report["system_unit"] == "imperial"
+    assert "temperature_unit=fahrenheit" in http["calls"][0][0]
+
+
+def test_answer_is_cached(http):
+    bus = FakeBus()
+    answers = ask(bus)
+    hs = weather.HomescreenWeather(bus)
+    hs.answer(Message(weather.REQUEST))
+    hs.answer(Message(weather.REQUEST))
+    assert len(http["calls"]) == 1
+    assert len(answers) == 2
+
+
+def test_failure_answers_without_report(http):
+    http["error"] = OSError("no network")
+    bus = FakeBus()
+    answers = ask(bus)
+    weather.HomescreenWeather(bus).answer(Message(weather.REQUEST))
+    assert [m.data for m in answers] == [{"report": None}]
+
+
+def test_request_on_the_bus_is_answered_off_the_bus_thread(http):
+    bus = FakeBus()
+    done = threading.Event()
+    answers = []
+    bus.on(weather.RESPONSE, lambda m: (answers.append(m), done.set()))
+    weather.HomescreenWeather(bus)
+    bus.emit(Message(weather.REQUEST))
+    assert done.wait(5)
+    assert answers[0].data["report"]["weather_temp"] == 14.2
